@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>三维车辆场景</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            overflow: hidden;
+            background: #87CEEB;
+            font-family: Arial, sans-serif;
+        }
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 12px 16px;
+            border-radius: 8px;
+            z-index: 100;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        #info h3 {
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+        canvas {
+            display: block;
+        }
+        #view-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 12px;
+            border-radius: 8px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        #view-controls button {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        #view-controls button:hover {
+            background: rgba(255, 255, 255, 0.25);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+        #view-controls button.active {
+            background: rgba(70, 130, 180, 0.6);
+            border-color: rgba(100, 180, 255, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h3>车辆行驶场景</h3>
+        <p>鼠标左键拖拽：旋转视角</p>
+        <p>鼠标滚轮：缩放</p>
+        <p>鼠标右键拖拽：平移</p>
+    </div>
+
+    <div id="view-controls">
+        <button onclick="setViewState('before')" class="active">进入学校区域前</button>
+        <button onclick="setViewState('entering')">正在进入学校区域</button>
+        <button onclick="setViewState('inside')">在学校区域中</button>
+        <button onclick="setViewState('leaving')">离开学校区域</button>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        const ROAD_LENGTH = 400;
+        const ROAD_WIDTH = 14;
+        const LANE_WIDTH = 3.5;
+        const CAR_LENGTH = 4.5;
+        const CAR_WIDTH = 1.8;
+        const CAR_HEIGHT = 1.4;
+        const CAR_SPEED = 10;
+        const MASK_START = 100;
+        const MASK_END = 200;
+        const MASK_LENGTH = MASK_END - MASK_START;
+
+        let scene, camera, renderer, controls;
+        let car;
+        let clock;
+        let carPosition = 0;
+        const CAR_MIN_POS = 0;
+        const CAR_MAX_POS = 300;
+
+        init();
+        animate();
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87CEEB);
+            scene.fog = new THREE.Fog(0x87CEEB, 250, 500);
+
+            camera = new THREE.PerspectiveCamera(
+                60,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                1000
+            );
+            camera.position.set(-40, 40, 20);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.body.appendChild(renderer.domElement);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.target.set(0, 0, 0);
+
+            setupLighting();
+            createGround();
+            createRoad();
+            car = createCar();
+            scene.add(car);
+
+            const rightSecondLaneX = LANE_WIDTH * 0.5;
+            carPosition = 0;
+            car.position.set(rightSecondLaneX, 0, -ROAD_LENGTH / 2 + carPosition);
+
+            clock = new THREE.Clock();
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function setupLighting() {
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(60, 80, 40);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.camera.near = 0.5;
+            directionalLight.shadow.camera.far = 400;
+            directionalLight.shadow.camera.left = -120;
+            directionalLight.shadow.camera.right = 120;
+            directionalLight.shadow.camera.top = 250;
+            directionalLight.shadow.camera.bottom = -250;
+            scene.add(directionalLight);
+        }
+
+        function createGround() {
+            const groundGeometry = new THREE.PlaneGeometry(800, 800);
+            const groundMaterial = new THREE.MeshStandardMaterial({
+                color: 0x4a7c3c,
+                roughness: 0.9
+            });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -0.05;
+            ground.receiveShadow = true;
+            scene.add(ground);
+        }
+
+        function createRoad() {
+            const roadGeometry = new THREE.PlaneGeometry(ROAD_WIDTH, ROAD_LENGTH);
+            const roadMaterial = new THREE.MeshStandardMaterial({
+                color: 0x333333,
+                roughness: 0.8
+            });
+            const road = new THREE.Mesh(roadGeometry, roadMaterial);
+            road.rotation.x = -Math.PI / 2;
+            road.receiveShadow = true;
+            scene.add(road);
+
+            const curbGeometry = new THREE.BoxGeometry(0.3, 0.2, ROAD_LENGTH);
+            const curbMaterial = new THREE.MeshStandardMaterial({ color: 0x888888 });
+
+            const leftCurb = new THREE.Mesh(curbGeometry, curbMaterial);
+            leftCurb.position.set(-ROAD_WIDTH / 2 - 0.15, 0.1, 0);
+            leftCurb.castShadow = true;
+            leftCurb.receiveShadow = true;
+            scene.add(leftCurb);
+
+            const rightCurb = new THREE.Mesh(curbGeometry, curbMaterial);
+            rightCurb.position.set(ROAD_WIDTH / 2 + 0.15, 0.1, 0);
+            rightCurb.castShadow = true;
+            rightCurb.receiveShadow = true;
+            scene.add(rightCurb);
+
+            const centerLineGeometry = new THREE.BoxGeometry(0.15, 0.02, ROAD_LENGTH);
+            const centerLineMaterial = new THREE.MeshStandardMaterial({ color: 0xffcc00 });
+            const centerLine = new THREE.Mesh(centerLineGeometry, centerLineMaterial);
+            centerLine.position.y = 0.015;
+            scene.add(centerLine);
+
+            const dashLength = 2;
+            const dashGap = 2;
+            const dashCount = Math.floor(ROAD_LENGTH / (dashLength + dashGap));
+            const dashGeometry = new THREE.BoxGeometry(0.1, 0.02, dashLength);
+            const dashMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff });
+
+            for (let lane = 1; lane <= 3; lane++) {
+                if (lane === 2) continue;
+                const laneX = -ROAD_WIDTH / 2 + lane * LANE_WIDTH;
+                for (let i = 0; i < dashCount; i++) {
+                    const dash = new THREE.Mesh(dashGeometry, dashMaterial);
+                    dash.position.set(
+                        laneX,
+                        0.012,
+                        -ROAD_LENGTH / 2 + i * (dashLength + dashGap) + dashLength / 2
+                    );
+                    scene.add(dash);
+                }
+            }
+
+            const edgeLineGeometry = new THREE.BoxGeometry(0.1, 0.02, ROAD_LENGTH);
+            const edgeLineMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff });
+
+            const leftEdgeLine = new THREE.Mesh(edgeLineGeometry, edgeLineMaterial);
+            leftEdgeLine.position.set(-ROAD_WIDTH / 2 + 0.5, 0.012, 0);
+            scene.add(leftEdgeLine);
+
+            const rightEdgeLine = new THREE.Mesh(edgeLineGeometry, edgeLineMaterial);
+            rightEdgeLine.position.set(ROAD_WIDTH / 2 - 0.5, 0.012, 0);
+            scene.add(rightEdgeLine);
+
+            addRoadEndMarkers();
+            addStreetLights();
+            createMask();
+        }
+
+        function createMask() {
+            const maskGeometry = new THREE.PlaneGeometry(ROAD_WIDTH, MASK_LENGTH);
+            const maskMaterial = new THREE.MeshBasicMaterial({
+                color: 0x2a0a4a,
+                transparent: true,
+                opacity: 0.5,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const mask = new THREE.Mesh(maskGeometry, maskMaterial);
+            mask.rotation.x = -Math.PI / 2;
+            const maskCenterZ = -ROAD_LENGTH / 2 + (MASK_START + MASK_END) / 2;
+            mask.position.set(0, 0.025, maskCenterZ);
+            mask.receiveShadow = true;
+            scene.add(mask);
+
+            const dashLength = 1.5;
+            const dashGap = 1.5;
+            const dashWidth = 0.15;
+            const dashHeight = 0.04;
+            const dashMaterial = new THREE.MeshStandardMaterial({
+                color: 0xffcc00,
+                emissive: 0xaa8800,
+                emissiveIntensity: 0.4
+            });
+
+            const startZ = -ROAD_LENGTH / 2 + MASK_START;
+            const endZ = -ROAD_LENGTH / 2 + MASK_END;
+
+            const dashCountLong = Math.floor(MASK_LENGTH / (dashLength + dashGap));
+            const dashCountShort = Math.floor(ROAD_WIDTH / (dashLength + dashGap));
+
+            const leftEdgeX = -ROAD_WIDTH / 2;
+            const rightEdgeX = ROAD_WIDTH / 2;
+
+            for (let i = 0; i < dashCountLong; i++) {
+                const z = startZ + i * (dashLength + dashGap) + dashLength / 2;
+                const leftDash = new THREE.Mesh(
+                    new THREE.BoxGeometry(dashWidth, dashHeight, dashLength),
+                    dashMaterial
+                );
+                leftDash.position.set(leftEdgeX, 0.03, z);
+                scene.add(leftDash);
+
+                const rightDash = new THREE.Mesh(
+                    new THREE.BoxGeometry(dashWidth, dashHeight, dashLength),
+                    dashMaterial
+                );
+                rightDash.position.set(rightEdgeX, 0.03, z);
+                scene.add(rightDash);
+            }
+
+            for (let i = 0; i < dashCountShort; i++) {
+                const x = -ROAD_WIDTH / 2 + i * (dashLength + dashGap) + dashLength / 2;
+                const startDash = new THREE.Mesh(
+                    new THREE.BoxGeometry(dashLength, dashHeight, dashWidth),
+                    dashMaterial
+                );
+                startDash.position.set(x, 0.03, startZ);
+                scene.add(startDash);
+
+                const endDash = new THREE.Mesh(
+                    new THREE.BoxGeometry(dashLength, dashHeight, dashWidth),
+                    dashMaterial
+                );
+                endDash.position.set(x, 0.03, endZ);
+                scene.add(endDash);
+            }
+
+            createMaskSign(maskCenterZ);
+        }
+
+        function createMaskSign(maskCenterZ) {
+            const svgData = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+                <polygon points="100,10 190,175 10,175" fill="#FFCC00" stroke="#333" stroke-width="8"/>
+                <polygon points="100,25 180,165 20,165" fill="#FFCC00"/>
+                <circle cx="70" cy="100" r="20" fill="#333"/>
+                <circle cx="130" cy="100" r="20" fill="#333"/>
+                <path d="M55,115 L85,115 L75,165 L65,165 Z" fill="#333"/>
+                <path d="M115,115 L145,115 L135,165 L125,165 Z" fill="#333"/>
+            </svg>`;
+            const imageUrl = 'data:image/svg+xml;base64,' + btoa(svgData);
+
+            const loader = new THREE.TextureLoader();
+            loader.load(imageUrl, function(texture) {
+                texture.colorSpace = THREE.SRGBColorSpace;
+                texture.minFilter = THREE.LinearFilter;
+                texture.magFilter = THREE.LinearFilter;
+
+                const material = new THREE.MeshBasicMaterial({
+                    map: texture,
+                    transparent: true,
+                    side: THREE.DoubleSide,
+                    depthWrite: false
+                });
+
+                const geometry = new THREE.PlaneGeometry(4, 4);
+                window.maskSign = new THREE.Mesh(geometry, material);
+                window.maskSign.position.set(0, 5, -ROAD_LENGTH / 2 + MASK_START);
+                scene.add(window.maskSign);
+            }, undefined, function(err) {
+                console.error('Error loading image:', err);
+            });
+        }
+
+        function addRoadEndMarkers() {
+            const markerGeometry = new THREE.CylinderGeometry(0.15, 0.15, 0.8, 16);
+            const markerMaterial = new THREE.MeshStandardMaterial({ color: 0xff4444 });
+
+            for (let side = -1; side <= 1; side += 2) {
+                const startMarker = new THREE.Mesh(markerGeometry, markerMaterial);
+                startMarker.position.set(side * (ROAD_WIDTH / 2 + 1), 0.4, -ROAD_LENGTH / 2);
+                startMarker.castShadow = true;
+                scene.add(startMarker);
+
+                const endMarker = new THREE.Mesh(markerGeometry, markerMaterial);
+                endMarker.position.set(side * (ROAD_WIDTH / 2 + 1), 0.4, ROAD_LENGTH / 2);
+                endMarker.castShadow = true;
+                scene.add(endMarker);
+            }
+
+            const startSign = createSign(-ROAD_LENGTH / 2 - 2);
+            scene.add(startSign);
+
+            const endSign = createSign(ROAD_LENGTH / 2 - 2);
+            scene.add(endSign);
+        }
+
+        function createSign(zPos) {
+            const group = new THREE.Group();
+
+            const poleGeometry = new THREE.CylinderGeometry(0.08, 0.08, 3, 8);
+            const poleMaterial = new THREE.MeshStandardMaterial({ color: 0x555555 });
+            const pole = new THREE.Mesh(poleGeometry, poleMaterial);
+            pole.position.set(ROAD_WIDTH / 2 + 3, 1.5, zPos);
+            pole.castShadow = true;
+            group.add(pole);
+
+            const signGeometry = new THREE.BoxGeometry(1.5, 0.8, 0.08);
+            const signMaterial = new THREE.MeshStandardMaterial({ color: 0x2255aa });
+            const sign = new THREE.Mesh(signGeometry, signMaterial);
+            sign.position.set(ROAD_WIDTH / 2 + 3, 3.2, zPos);
+            sign.castShadow = true;
+            group.add(sign);
+
+            return group;
+        }
+
+        function addStreetLights() {
+            const lightSpacing = 40;
+            const lightCount = Math.floor(ROAD_LENGTH / lightSpacing) + 1;
+
+            for (let i = 0; i < lightCount; i++) {
+                const zPos = -ROAD_LENGTH / 2 + i * lightSpacing;
+                const leftLight = createStreetLight();
+                leftLight.position.set(-ROAD_WIDTH / 2 - 4, 0, zPos);
+                scene.add(leftLight);
+
+                const rightLight = createStreetLight();
+                rightLight.position.set(ROAD_WIDTH / 2 + 4, 0, zPos);
+                scene.add(rightLight);
+            }
+        }
+
+        function createStreetLight() {
+            const group = new THREE.Group();
+
+            const poleGeometry = new THREE.CylinderGeometry(0.08, 0.12, 6, 8);
+            const poleMaterial = new THREE.MeshStandardMaterial({ color: 0x444444 });
+            const pole = new THREE.Mesh(poleGeometry, poleMaterial);
+            pole.position.y = 3;
+            pole.castShadow = true;
+            group.add(pole);
+
+            const armGeometry = new THREE.BoxGeometry(0.06, 0.06, 1.5);
+            const arm = new THREE.Mesh(armGeometry, poleMaterial);
+            arm.position.set(0, 5.8, 0.7);
+            arm.castShadow = true;
+            group.add(arm);
+
+            const lampGeometry = new THREE.BoxGeometry(0.4, 0.15, 0.6);
+            const lampMaterial = new THREE.MeshStandardMaterial({
+                color: 0xffffaa,
+                emissive: 0xffff88,
+                emissiveIntensity: 0.3
+            });
+            const lamp = new THREE.Mesh(lampGeometry, lampMaterial);
+            lamp.position.set(0, 5.6, 1.3);
+            lamp.castShadow = true;
+            group.add(lamp);
+
+            return group;
+        }
+
+        function createCar() {
+            const carGroup = new THREE.Group();
+
+            const bodyWidth = CAR_WIDTH;
+            const bodyLength = CAR_LENGTH;
+            const bodyHeight = CAR_HEIGHT * 0.55;
+
+            const bodyGeometry = new THREE.BoxGeometry(bodyWidth, bodyHeight, bodyLength);
+            const bodyMaterial = new THREE.MeshStandardMaterial({
+                color: 0xff3333,
+                metalness: 0.4,
+                roughness: 0.3
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.position.y = bodyHeight / 2 + 0.3;
+            body.castShadow = true;
+            carGroup.add(body);
+
+            const cabinHeight = CAR_HEIGHT * 0.5;
+            const cabinWidth = CAR_WIDTH * 0.85;
+            const cabinLength = CAR_LENGTH * 0.55;
+            const cabinGeometry = new THREE.BoxGeometry(cabinWidth, cabinHeight, cabinLength);
+            const cabinMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1a1a2e,
+                metalness: 0.2,
+                roughness: 0.1,
+                transparent: true,
+                opacity: 0.85
+            });
+            const cabin = new THREE.Mesh(cabinGeometry, cabinMaterial);
+            cabin.position.set(0, bodyHeight + 0.3 + cabinHeight / 2, -bodyLength * 0.1);
+            cabin.castShadow = true;
+            carGroup.add(cabin);
+
+            const wheelRadius = 0.32;
+            const wheelWidth = 0.22;
+            const wheelGeometry = new THREE.CylinderGeometry(wheelRadius, wheelRadius, wheelWidth, 24);
+            const wheelMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a1a });
+            wheelGeometry.rotateZ(Math.PI / 2);
+
+            const wheelPositions = [
+                [bodyWidth / 2 - wheelWidth / 2 - 0.05, wheelRadius, bodyLength * 0.35],
+                [-(bodyWidth / 2 - wheelWidth / 2 - 0.05), wheelRadius, bodyLength * 0.35],
+                [bodyWidth / 2 - wheelWidth / 2 - 0.05, wheelRadius, -bodyLength * 0.35],
+                [-(bodyWidth / 2 - wheelWidth / 2 - 0.05), wheelRadius, -bodyLength * 0.35]
+            ];
+
+            wheelPositions.forEach(pos => {
+                const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+                wheel.position.set(pos[0], pos[1], pos[2]);
+                wheel.castShadow = true;
+                carGroup.add(wheel);
+            });
+
+            const headlightGeometry = new THREE.BoxGeometry(0.25, 0.12, 0.05);
+            const headlightMaterial = new THREE.MeshStandardMaterial({
+                color: 0xffffcc,
+                emissive: 0xffffaa,
+                emissiveIntensity: 0.8
+            });
+
+            const leftHeadlight = new THREE.Mesh(headlightGeometry, headlightMaterial);
+            leftHeadlight.position.set(bodyWidth * 0.3, bodyHeight * 0.6 + 0.3, bodyLength / 2 + 0.03);
+            carGroup.add(leftHeadlight);
+
+            const rightHeadlight = new THREE.Mesh(headlightGeometry, headlightMaterial);
+            rightHeadlight.position.set(-bodyWidth * 0.3, bodyHeight * 0.6 + 0.3, bodyLength / 2 + 0.03);
+            carGroup.add(rightHeadlight);
+
+            const taillightMaterial = new THREE.MeshStandardMaterial({
+                color: 0xff2222,
+                emissive: 0xff0000,
+                emissiveIntensity: 0.5
+            });
+
+            const leftTaillight = new THREE.Mesh(headlightGeometry, taillightMaterial);
+            leftTaillight.position.set(bodyWidth * 0.3, bodyHeight * 0.6 + 0.3, -bodyLength / 2 - 0.03);
+            carGroup.add(leftTaillight);
+
+            const rightTaillight = new THREE.Mesh(headlightGeometry, taillightMaterial);
+            rightTaillight.position.set(-bodyWidth * 0.3, bodyHeight * 0.6 + 0.3, -bodyLength / 2 - 0.03);
+            carGroup.add(rightTaillight);
+
+            return carGroup;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const delta = clock.getDelta();
+
+            // 车辆移动：从0到300米，到达后瞬移回0继续跑
+            carPosition += CAR_SPEED * delta;
+            if (carPosition >= CAR_MAX_POS) {
+                carPosition = CAR_MIN_POS;
+            }
+            car.position.z = -ROAD_LENGTH / 2 + carPosition;
+
+            // 摄像头跟随车辆移动：保持固定相对位置
+            // 摄像机在车辆后方15米，侧向偏移10米，高度15米
+            const cameraDistance = 15;
+            const cameraSideOffset = -10;
+            const cameraHeight = 15;
+            camera.position.set(
+                cameraSideOffset,
+                cameraHeight,
+                -ROAD_LENGTH / 2 + carPosition - cameraDistance
+            );
+
+            // 摄像头始终朝向车辆位置（右第二车道）
+            const targetX = LANE_WIDTH * 0.5;
+            const targetZ = -ROAD_LENGTH / 2 + carPosition;
+            camera.lookAt(targetX, 0, targetZ);
+            controls.target.set(targetX, 0, targetZ);
+
+            // Sign跟随逻辑
+            if (window.maskSign) {
+                const signOffset = 3;
+                let signX;
+
+                // 车辆未进入学校区域，且距离边缘 > 3米
+                if (carPosition < MASK_START - signOffset) {
+                    // Sign固定在左边缘100米
+                    signX = MASK_START;
+                }
+                // 车辆进入学校区域，或距离Sign <= 3米
+                else if (carPosition >= MASK_START - signOffset && carPosition <= MASK_END - signOffset) {
+                    // Sign跟随车辆，在车前方3米
+                    signX = carPosition + signOffset;
+                }
+                // Sign到达学校区域右边缘
+                else {
+                    // Sign固定在右边缘200米
+                    signX = MASK_END;
+                }
+
+                // 设置Sign位置（y=0保持中心，z=5保持高度）
+                const worldX = 0;
+                const worldY = 5;
+                const worldZ = -ROAD_LENGTH / 2 + signX;
+                window.maskSign.position.set(worldX, worldY, worldZ);
+
+                // 始终朝向摄像机
+                window.maskSign.lookAt(camera.position);
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.setViewState = function(state) {
+            const cameraDistance = 15;
+            const cameraSideOffset = -10;
+            const cameraHeight = 15;
+
+            // 车辆位置与摄像头位置分离
+            const viewConfig = {
+                'before': { carPos: 60, cameraTarget: 80 },
+                'entering': { carPos: 80, cameraTarget: 100 },
+                'inside': { carPos: 130, cameraTarget: 150 },
+                'leaving': { carPos: 180, cameraTarget: 200 }
+            };
+
+            const config = viewConfig[state] || viewConfig['before'];
+
+            // 将车辆移动到目标位置
+            carPosition = config.carPos;
+            car.position.z = -ROAD_LENGTH / 2 + carPosition;
+
+            // 摄像机位置计算：基于cameraTarget在后方15米
+            const cameraZ = -ROAD_LENGTH / 2 + config.cameraTarget - cameraDistance;
+            const cameraX = cameraSideOffset;
+            const cameraY = cameraHeight;
+
+            camera.position.set(cameraX, cameraY, cameraZ);
+
+            // 观察目标：cameraTarget位置（右第二车道）
+            const targetX = LANE_WIDTH * 0.5;
+            const targetZ = -ROAD_LENGTH / 2 + config.cameraTarget;
+            camera.lookAt(targetX, 0, targetZ);
+            controls.target.set(targetX, 0, targetZ);
+
+            // 更新按钮状态
+            const buttons = document.querySelectorAll('#view-controls button');
+            buttons.forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('onclick').includes(state));
+            });
+        };
+
+        window.setSignPosition = function(x, y, z) {
+            if (!window.maskSign) return false;
+
+            const worldX = y !== undefined ? y : window.maskSign.position.x;
+            const worldY = z !== undefined ? z : 5;
+            const worldZ = x !== undefined ? -ROAD_LENGTH / 2 + x : window.maskSign.position.z;
+
+            window.maskSign.position.set(worldX, worldY, worldZ);
+            return true;
+        };
+
+        window.getSignPosition = function() {
+            if (!window.maskSign) return null;
+
+            return {
+                x: window.maskSign.position.z + ROAD_LENGTH / 2,
+                y: window.maskSign.position.x,
+                z: window.maskSign.position.y
+            };
+        };
+    </script>
+</body>
+</html>
