@@ -255,11 +255,12 @@
     min-width: 0;
     background: transparent;
     border: none;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.25);
     outline: none;
     color: #ffffff;
     font-size: 20px;
     font-weight: 500;
-    padding: 6px 4px;
+    padding: 6px 4px 8px 4px;
   }
   .search-input::placeholder {
     color: #ffffff;
@@ -317,13 +318,6 @@
   }
   .switch.on::after {
     transform: translateX(20px);
-  }
-
-  /* 分隔横线 */
-  .divider {
-    border: none;
-    border-top: 2px solid rgba(255, 255, 255, 0.25);
-    margin-bottom: 26px;
   }
 
   /* 内容滚动区域 - 固定占满剩余高度，内容多就滚动 */
@@ -387,9 +381,8 @@
     min-height: 32px;
   }
 
-  /* 发送语音按钮：默认隐藏，选中后出现 */
   .send-btn {
-    display: none;
+    display: block;
     width: 100%;
     margin-top: 14px;
     padding: 14px 0;
@@ -401,9 +394,6 @@
     font-weight: 600;
     letter-spacing: 2px;
     cursor: pointer;
-  }
-  .option-item.selected .send-btn {
-    display: block;
   }
 
   /* 单选圆圈 */
@@ -539,11 +529,11 @@
     <div class="panel panel-speaker hidden" id="panelSpeaker">
       <!-- 分类按钮：2行3列 -->
       <div class="cat-grid">
+        <button class="cat-btn" data-cat="交警">交警</button>
+        <button class="cat-btn" data-cat="故障/事故/堵路/救援">故障/事故/<br>堵路/救援</button>
+        <button class="cat-btn" data-cat="行车提示/警示">行车提示/警示</button>
         <button class="cat-btn" data-cat="开关门提醒">开关门提醒</button>
         <button class="cat-btn" data-cat="车外乘客提醒">车外乘客提醒</button>
-        <button class="cat-btn" data-cat="行车提示/警示">行车提示/警示</button>
-        <button class="cat-btn" data-cat="故障/事故/堵路/救援">故障/事故/<br>堵路/救援</button>
-        <button class="cat-btn" data-cat="高速/司机提醒">高速/司机提醒</button>
         <button class="cat-btn" data-cat="舱内播报">舱内播报</button>
       </div>
 
@@ -558,22 +548,28 @@
           <div class="switch" id="langSwitch"></div>
         </div>
       </div>
-      <hr class="divider">
 
       <!-- 滚动内容区 - 全部分类全部语音，每分组包裹 group-wrap -->
       <div class="scroll-section" id="scrollSection">
+
+        <!-- ===== 交警 ===== -->
+        <div class="group-wrap" data-group="交警">
+          <div class="group-title">交警</div>
+          <div class="option-list">
+          </div>
+        </div>
 
         <!-- ===== 开关门提醒 ===== -->
         <div class="group-wrap" data-group="开关门提醒">
           <div class="group-title">开关门提醒</div>
           <div class="option-list">
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请长按车门把手黑色按钮关闭车门</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请帮我关紧副驾门吧，谢谢！</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请帮我关紧左后门吧，谢谢！</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请帮我关紧右后门吧，谢谢！</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请帮我关闭后备箱吧，谢谢！</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车门已解锁，可以拉开车门</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请打开手机应用订单页面，点击解锁按钮解锁车门</span></div><button class="send-btn">发送语音</button></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请长按车门把手黑色按钮关闭车门</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请帮我关紧副驾门吧，谢谢！</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请帮我关紧左后门吧，谢谢！</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请帮我关紧右后门吧，谢谢！</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请帮我关闭后备箱吧，谢谢！</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车门已解锁，可以拉开车门</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请打开手机应用订单页面，点击解锁按钮解锁车门</span></div></div>
           </div>
         </div>
 
@@ -581,13 +577,13 @@
         <div class="group-wrap" data-group="车外乘客提醒">
           <div class="group-title mt">车外乘客提醒</div>
           <div class="option-list">
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请尽快上车并关好车门</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车内可能有遗留物品，请留意取回</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请从车辆右方上车，左边车门无法开启</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">携带大件行李请使用后备箱</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">后方已经堵路，请您尽快上车。</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车辆正在寻找停车点，请等待车辆停下</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">可使用车牌上方的按键打开后备箱</span></div><button class="send-btn">发送语音</button></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请尽快上车并关好车门</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车内可能有遗留物品，请留意取回</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请从车辆右方上车，左边车门无法开启</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">携带大件行李请使用后备箱</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">后方已经堵路，请您尽快上车。</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车辆正在寻找停车点，请等待车辆停下</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">可使用车牌上方的按键打开后备箱</span></div></div>
           </div>
         </div>
 
@@ -595,14 +591,14 @@
         <div class="group-wrap" data-group="行车提示/警示">
           <div class="group-title mt">行车提示/警示</div>
           <div class="option-list">
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">感谢您的帮助</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请让让我吧，谢谢</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请先让让我吧，我已经等好久了，谢谢！</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您好，我要出发了，请保持安全距离</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请注意，正在倒车</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您拦车危害交通安全，请立即离开，否则我们将可能采取法律措施</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您好，我需要左转，请让让我吧</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您好，我需要右转，请让让我吧</span></div><button class="send-btn">发送语音</button></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">感谢您的帮助</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请让让我吧，谢谢</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请先让让我吧，我已经等好久了，谢谢！</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您好，我要出发了，请保持安全距离</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请注意，正在倒车</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您拦车危害交通安全，请立即离开，否则我们将可能采取法律措施</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您好，我需要左转，请让让我吧</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您好，我需要右转，请让让我吧</span></div></div>
           </div>
         </div>
 
@@ -610,23 +606,13 @@
         <div class="group-wrap" data-group="故障/事故/堵路/救援">
           <div class="group-title mt">故障/事故/堵路/救援</div>
           <div class="option-list">
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车辆故障，请绕行</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">我已记录全程，避免堵塞交通我先靠边停车，专员正在赶来</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">工作人员正在赶往现场，请耐心等待</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您好，如需帮助，可拨打车身客服电话4006780026</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车窗已开启，请移步至车窗附近，工作人员将通过车内通话和您沟通</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您刚刚的指挥手势我没看清，麻烦再做一次，谢谢！</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">北京：警企专线位于主驾侧A柱下方，如有需要请您扫码联系</span></div><button class="send-btn">发送语音</button></div>
-          </div>
-        </div>
-
-        <!-- ===== 高速/司机提醒 ===== -->
-        <div class="group-wrap" data-group="高速/司机提醒">
-          <div class="group-title mt">高速/司机提醒</div>
-          <div class="option-list">
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请注意，小心疲劳驾驶</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">读取ETC异常，请工作人员帮忙从副驾车窗手动插拔ETC卡片</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请帮忙从副驾车窗放好ETC卡片</span></div><button class="send-btn">发送语音</button></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车辆故障，请绕行</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">我已记录全程，避免堵塞交通我先靠边停车，专员正在赶来</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">工作人员正在赶往现场，请耐心等待</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您好，如需帮助，可拨打车身客服电话4006780026</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车窗已开启，请移步至车窗附近，工作人员将通过车内通话和您沟通</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您刚刚的指挥手势我没看清，麻烦再做一次，谢谢！</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">北京：警企专线位于主驾侧A柱下方，如有需要请您扫码联系</span></div></div>
           </div>
         </div>
 
@@ -634,14 +620,14 @@
         <div class="group-wrap" data-group="舱内播报">
           <div class="group-title mt">舱内播报</div>
           <div class="option-list">
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>（闹钟）您已到达，请及时下车</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>POPO看到你的安全带没有系好，请及时调整</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>行李物品不能放在主驾，请及时移除</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>请勿将大件行李物品放在扶手箱上</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>留意到您有不文明的乘车行为，请及时停止，感谢配合</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>后方已经堵路，请您尽快下车</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>垃圾请随身带走哦</span></div><button class="send-btn">发送语音</button></div>
-            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>请勿侵入主驾区域，请勿手动打开前排车窗</span></div><button class="send-btn">发送语音</button></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>（闹钟）您已到达，请及时下车</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>POPO看到你的安全带没有系好，请及时调整</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>行李物品不能放在主驾，请及时移除</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>请勿将大件行李物品放在扶手箱上</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>留意到您有不文明的乘车行为，请及时停止，感谢配合</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>后方已经堵路，请您尽快下车</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>垃圾请随身带走哦</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>请勿侵入主驾区域，请勿手动打开前排车窗</span></div></div>
           </div>
         </div>
 
@@ -676,14 +662,11 @@
 
   // ==== 重置筛选：无分类选中 + 搜索清空 + 全部显示 ====
   function resetFilter() {
-    // 清除分类选中
     document.querySelectorAll('#panelSpeaker .cat-btn').forEach(b => b.classList.remove('active'));
-    // 清空搜索
     const si = document.getElementById('searchInput');
     if (si) si.value = '';
-    // 清除选中的 selected
+    document.querySelectorAll('.option-item .send-btn').forEach(b => b.remove());
     document.querySelectorAll('#panelSpeaker .option-item.selected').forEach(i => i.classList.remove('selected'));
-    // 所有分组显示，所有item显示
     applyFilter(null, '');
   }
 
@@ -695,8 +678,17 @@
       e.stopPropagation();
       allRadios.forEach(r => r.classList.remove('checked'));
       radioEl.classList.add('checked');
-      document.querySelectorAll('.option-item').forEach(i => i.classList.remove('selected'));
-      radioEl.closest('.option-item').classList.add('selected');
+      document.querySelectorAll('.option-item').forEach(i => {
+        i.classList.remove('selected');
+        const sb = i.querySelector('.send-btn');
+        if (sb) sb.remove();
+      });
+      const item = radioEl.closest('.option-item');
+      item.classList.add('selected');
+      const btn = document.createElement('button');
+      btn.className = 'send-btn';
+      btn.textContent = '发送语音';
+      item.appendChild(btn);
     });
   });
 
@@ -705,8 +697,6 @@
     item.addEventListener('click', () => {
       const r = item.querySelector('.radio');
       if (r) r.click();
-      document.querySelectorAll('.option-item').forEach(i => i.classList.remove('selected'));
-      item.classList.add('selected');
     });
   });
 
@@ -777,7 +767,7 @@
       group.style.display = visibleItemCount > 0 ? '' : 'none';
     });
 
-    // 筛选后：若当前选中的语音条目不可见 → 取消选中
+    // 筛选后：若当前选中的语音条目不可见 → 取消选中 + 移除发送语音按钮 + 去掉 .selected
     const checkedRadio = document.querySelector('#panelSpeaker .radio.checked');
     if (checkedRadio) {
       const item = checkedRadio.closest('.option-item');
@@ -786,26 +776,19 @@
       const wrapHidden = wrap && (wrap.style.display === 'none');
       if (itemHidden || wrapHidden) {
         checkedRadio.classList.remove('checked');
+        if (item) {
+          item.classList.remove('selected');
+          const sb = item.querySelector('.send-btn');
+          if (sb) sb.remove();
+        }
       }
     }
   }
 
   // ==== 语言开关 toggle ====
   const langSwitch = document.getElementById('langSwitch');
-  const langTextLine = document.querySelector('.lang-toggle-text');
-  const langFirstLine = langTextLine.childNodes[0];
-  const langHint = langTextLine.querySelector('.hint');
-  let isEnglishMode = false;
   langSwitch.addEventListener('click', () => {
-    isEnglishMode = !isEnglishMode;
-    langSwitch.classList.toggle('on', isEnglishMode);
-    if (isEnglishMode) {
-      langFirstLine.textContent = '中文播报';
-      langHint.textContent = '当前用户设置为英文';
-    } else {
-      langFirstLine.textContent = '英文播报';
-      langHint.textContent = '当前用户设置为中文';
-    }
+    langSwitch.classList.toggle('on');
   });
 </script>
 </body>

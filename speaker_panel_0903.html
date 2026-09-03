@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>车载控制面板</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  body {
+    background: #1a1a1a;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 20px 20px 40px;
+  }
+
+  /* 面板舞台：两面板底部对齐 */
+  .panel-stage {
+    width: 500px;
+    position: relative;
+    min-height: 1px;
+  }
+
+  /* ===== 通用面板样式 ===== */
+  .panel {
+    width: 500px;
+    background: #4a4a4a;
+    border-radius: 24px;
+    border: 4px solid #2a2a2a;
+    position: relative;
+  }
+
+  .panel.hidden {
+    display: none;
+  }
+
+  /* ===== 面板1：指令主面板 ===== */
+  .panel-main {
+    padding: 26px 24px 18px;
+  }
+
+  /* 顶部标题栏 */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .panel-title {
+    color: #2dd4d4;
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    flex-shrink: 0;
+  }
+
+  .top-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 14px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    color: #ffffff;
+  }
+
+  .top-btn.clickable {
+    cursor: pointer;
+  }
+
+  .btn-clear {
+    background: #a8a8a8;
+  }
+
+  .btn-speaker {
+    background: #a8a8a8;
+  }
+
+  .speaker-icon {
+    font-size: 16px;
+  }
+
+  .btn-more {
+    background: #ffffff;
+    color: #222222;
+    flex: 0 0 auto;
+    padding: 12px 20px;
+  }
+
+  .dropdown-arrow {
+    font-size: 12px;
+    margin-left: 4px;
+  }
+
+  /* 指令按钮网格 */
+  .command-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-bottom: 12px;
+  }
+
+  .row-3col {
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 20px;
+  }
+
+  .cmd-btn {
+    padding: 30px 12px;
+    background: #4f6f85;
+    color: #ffffff;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 18px;
+    font-size: 22px;
+    font-weight: 500;
+    min-height: 92px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .row-3col .cmd-btn {
+    padding: 22px 10px;
+    font-size: 18px;
+    min-height: 78px;
+    border-radius: 16px;
+  }
+
+  /* 座舱指令区域 */
+  .cabin-section {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 2px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .cabin-title {
+    color: #ffffff;
+    font-size: 24px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .cabin-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 20px 12px;
+    background: #4f6f85;
+    color: #ffffff;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 14px;
+    font-size: 18px;
+    font-weight: 500;
+    min-height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .expand-btn {
+    padding: 20px 18px;
+    background: #ffffff;
+    color: #222222;
+    border: none;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 72px;
+  }
+
+  .expand-arrow {
+    font-size: 22px;
+    font-weight: bold;
+  }
+
+  /* ===== 面板2：车外扬声器面板 ===== */
+  .panel-speaker {
+    padding: 28px 28px 22px;
+    background: #3e3e42;
+    height: 880px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+  }
+
+  /* 分类按钮 2行3列 */
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 26px;
+  }
+
+  .cat-btn {
+    padding: 16px 10px;
+    border-radius: 18px;
+    font-size: 17px;
+    font-weight: 500;
+    color: #ffffff;
+    background: #4a5c4a;
+    border: 1.5px solid rgba(255, 255, 255, 0.2);
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.3;
+    cursor: pointer;
+  }
+
+  /* 普通分类：选中亮绿色 */
+  .cat-btn.active {
+    background: #5c9a5c;
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+
+  /* 舱内播报分类：未选中深橙色 */
+  .cat-btn[data-cat="舱内播报"] {
+    background: #7a4e2a;
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+  /* 舱内播报分类：选中亮橙色 */
+  .cat-btn[data-cat="舱内播报"].active {
+    background: #e67e22;
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+
+  /* 搜索区 + 语言控制 —— 同一行 */
+  .search-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+
+  .search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.25);
+    outline: none;
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 500;
+    padding: 6px 4px 8px 4px;
+  }
+  .search-input::placeholder {
+    color: #ffffff;
+    opacity: 1;
+  }
+
+  /* 右侧语言切换 */
+  .lang-toggle {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-left: 14px;
+    border-left: 1.5px dashed rgba(255, 255, 255, 0.25);
+  }
+  .lang-toggle-text {
+    color: #ffffff;
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: right;
+  }
+  .lang-toggle-text .hint {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    opacity: 0.7;
+    margin-top: 2px;
+  }
+  /* iOS 风格开关 */
+  .switch {
+    position: relative;
+    width: 46px;
+    height: 26px;
+    flex-shrink: 0;
+    background: #bfbfbf;
+    border-radius: 13px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 22px;
+    height: 22px;
+    background: #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    transition: transform 0.2s;
+  }
+  .switch.on {
+    background: #2d8cf0;
+  }
+  .switch.on::after {
+    transform: translateX(20px);
+  }
+
+  /* 内容滚动区域 - 固定占满剩余高度，内容多就滚动 */
+  .scroll-section {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 18px;
+    margin-bottom: 20px;
+  }
+
+  /* 自定义滚动条 */
+  .scroll-section::-webkit-scrollbar {
+    width: 12px;
+  }
+  .scroll-section::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scroll-section::-webkit-scrollbar-thumb {
+    background: #bfbfbf;
+    border-radius: 6px;
+  }
+  .scroll-section {
+    scrollbar-width: thin;
+    scrollbar-color: #bfbfbf transparent;
+  }
+
+  /* 分组标题 */
+  .group-title {
+    color: #2dd4d4;
+    font-size: 26px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    letter-spacing: 1px;
+  }
+
+  .group-title.mt {
+    margin-top: 28px;
+  }
+
+  /* 单选项列表 */
+  .option-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .option-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* 语音行：radio + 文字 */
+  .option-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-height: 32px;
+  }
+
+  .send-btn {
+    display: block;
+    width: 100%;
+    margin-top: 14px;
+    padding: 14px 0;
+    background: #4f6f85;
+    color: #ffffff;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 14px;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    cursor: pointer;
+  }
+
+  /* 单选圆圈 */
+  .radio {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid #e0e0e0;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .radio.checked {
+    border-color: #2d8cf0;
+    background: #2d8cf0;
+  }
+
+  .radio.checked::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+
+  .option-text {
+    color: #ffffff;
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.4;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* 舱内橙色小标签 */
+  .tag-cabin {
+    display: inline-block;
+    flex-shrink: 0;
+    padding: 3px 14px;
+    background: #e67e22;
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 500;
+    border-radius: 6px;
+    letter-spacing: 1px;
+  }
+
+  /* 底部操作栏 —— 只保留取消按钮 */
+  .speaker-footer {
+    margin-top: 24px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .speaker-footer .btn-cancel {
+    flex: 1;
+  }
+
+  .footer-btn {
+    padding: 14px 10px;
+    border-radius: 14px;
+    min-height: 70px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .btn-cancel {
+    background: #d6d6d6;
+    color: #1a1a1a;
+    border: none;
+  }
+
+  .footer-btn .main-text {
+    font-size: 22px;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+  <div class="panel-stage">
+
+    <!-- ========== 面板1：指令主面板 ========== -->
+    <div class="panel panel-main" id="panelMain">
+      <div class="top-bar">
+        <div class="panel-title">指令</div>
+        <button class="top-btn btn-clear">清除指令</button>
+        <button class="top-btn btn-speaker clickable" id="switchToSpeaker">
+          <span class="speaker-icon">📢</span>
+          车外扬声器
+        </button>
+        <button class="top-btn btn-more">
+          更多
+          <span class="dropdown-arrow">▼</span>
+        </button>
+      </div>
+
+      <div class="command-grid">
+        <button class="cmd-btn">指定位置</button>
+        <button class="cmd-btn">选路</button>
+      </div>
+
+      <div class="command-grid">
+        <button class="cmd-btn">刹停</button>
+        <button class="cmd-btn">走</button>
+      </div>
+
+      <div class="command-grid row-3col">
+        <button class="cmd-btn">倒车3m</button>
+        <button class="cmd-btn">取消倒车</button>
+        <button class="cmd-btn">绿灯通行</button>
+      </div>
+
+      <div class="cabin-section">
+        <div class="cabin-title">座舱指令</div>
+        <button class="cabin-btn">为乘客解锁</button>
+        <button class="cabin-btn">车窗控制</button>
+        <button class="expand-btn">
+          <span class="expand-arrow">▼</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ========== 面板2：车外扬声器面板 ========== -->
+    <div class="panel panel-speaker hidden" id="panelSpeaker">
+      <!-- 分类按钮：2行3列 -->
+      <div class="cat-grid">
+        <button class="cat-btn" data-cat="交警">交警</button>
+        <button class="cat-btn" data-cat="故障/事故/堵路/救援">故障/事故/<br>堵路/救援</button>
+        <button class="cat-btn" data-cat="行车提示/警示">行车提示/警示</button>
+        <button class="cat-btn" data-cat="开关门提醒">开关门提醒</button>
+        <button class="cat-btn" data-cat="车外乘客提醒">车外乘客提醒</button>
+        <button class="cat-btn" data-cat="舱内播报">舱内播报</button>
+      </div>
+
+      <!-- 搜索输入框 + 语言开关 + 分隔线 -->
+      <div class="search-bar">
+        <input type="text" class="search-input" id="searchInput" placeholder="搜索">
+        <div class="lang-toggle">
+          <div class="lang-toggle-text">
+            英文播报
+            <span class="hint">当前用户设置为中文</span>
+          </div>
+          <div class="switch" id="langSwitch"></div>
+        </div>
+      </div>
+
+      <!-- 滚动内容区 - 全部分类全部语音，每分组包裹 group-wrap -->
+      <div class="scroll-section" id="scrollSection">
+
+        <!-- ===== 交警 ===== -->
+        <div class="group-wrap" data-group="交警">
+          <div class="group-title">交警</div>
+          <div class="option-list">
+          </div>
+        </div>
+
+        <!-- ===== 开关门提醒 ===== -->
+        <div class="group-wrap" data-group="开关门提醒">
+          <div class="group-title">开关门提醒</div>
+          <div class="option-list">
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请长按车门把手黑色按钮关闭车门</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请帮我关紧副驾门吧，谢谢！</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请帮我关紧左后门吧，谢谢！</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请帮我关紧右后门吧，谢谢！</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请帮我关闭后备箱吧，谢谢！</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车门已解锁，可以拉开车门</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请打开手机应用订单页面，点击解锁按钮解锁车门</span></div></div>
+          </div>
+        </div>
+
+        <!-- ===== 车外乘客提醒 ===== -->
+        <div class="group-wrap" data-group="车外乘客提醒">
+          <div class="group-title mt">车外乘客提醒</div>
+          <div class="option-list">
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请尽快上车并关好车门</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车内可能有遗留物品，请留意取回</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请从车辆右方上车，左边车门无法开启</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">携带大件行李请使用后备箱</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">后方已经堵路，请您尽快上车。</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车辆正在寻找停车点，请等待车辆停下</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">可使用车牌上方的按键打开后备箱</span></div></div>
+          </div>
+        </div>
+
+        <!-- ===== 行车提示/警示 ===== -->
+        <div class="group-wrap" data-group="行车提示/警示">
+          <div class="group-title mt">行车提示/警示</div>
+          <div class="option-list">
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">感谢您的帮助</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请让让我吧，谢谢</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请先让让我吧，我已经等好久了，谢谢！</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您好，我要出发了，请保持安全距离</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">请注意，正在倒车</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您拦车危害交通安全，请立即离开，否则我们将可能采取法律措施</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您好，我需要左转，请让让我吧</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您好，我需要右转，请让让我吧</span></div></div>
+          </div>
+        </div>
+
+        <!-- ===== 故障/事故/堵路/救援 ===== -->
+        <div class="group-wrap" data-group="故障/事故/堵路/救援">
+          <div class="group-title mt">故障/事故/堵路/救援</div>
+          <div class="option-list">
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车辆故障，请绕行</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">我已记录全程，避免堵塞交通我先靠边停车，专员正在赶来</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">工作人员正在赶往现场，请耐心等待</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您好，如需帮助，可拨打车身客服电话4006780026</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">车窗已开启，请移步至车窗附近，工作人员将通过车内通话和您沟通</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">您刚刚的指挥手势我没看清，麻烦再做一次，谢谢！</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text">北京：警企专线位于主驾侧A柱下方，如有需要请您扫码联系</span></div></div>
+          </div>
+        </div>
+
+        <!-- ===== 舱内播报 ===== -->
+        <div class="group-wrap" data-group="舱内播报">
+          <div class="group-title mt">舱内播报</div>
+          <div class="option-list">
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>（闹钟）您已到达，请及时下车</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>POPO看到你的安全带没有系好，请及时调整</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>行李物品不能放在主驾，请及时移除</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>请勿将大件行李物品放在扶手箱上</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>留意到您有不文明的乘车行为，请及时停止，感谢配合</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>后方已经堵路，请您尽快下车</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>垃圾请随身带走哦</span></div></div>
+            <div class="option-item"><div class="option-row"><span class="radio"></span><span class="option-text"><span class="tag-cabin">舱内</span>请勿侵入主驾区域，请勿手动打开前排车窗</span></div></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 底部按钮 -->
+      <div class="speaker-footer">
+        <button class="footer-btn btn-cancel clickable" id="btnCancel">
+          <span class="main-text">取消</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  const panelMain = document.getElementById('panelMain');
+  const panelSpeaker = document.getElementById('panelSpeaker');
+
+  // ==== 面板切换 ====
+  document.getElementById('switchToSpeaker').addEventListener('click', () => {
+    panelMain.classList.add('hidden');
+    panelSpeaker.classList.remove('hidden');
+    // 每次进入扬声器面板：重置筛选
+    resetFilter();
+  });
+
+  document.getElementById('btnCancel').addEventListener('click', () => {
+    panelSpeaker.classList.add('hidden');
+    panelMain.classList.remove('hidden');
+  });
+
+  // ==== 重置筛选：无分类选中 + 搜索清空 + 全部显示 ====
+  function resetFilter() {
+    document.querySelectorAll('#panelSpeaker .cat-btn').forEach(b => b.classList.remove('active'));
+    const si = document.getElementById('searchInput');
+    if (si) si.value = '';
+    document.querySelectorAll('.option-item .send-btn').forEach(b => b.remove());
+    document.querySelectorAll('#panelSpeaker .option-item.selected').forEach(i => i.classList.remove('selected'));
+    applyFilter(null, '');
+  }
+
+  // ==== 单选圆圈 ====
+  const allRadios = document.querySelectorAll('#panelSpeaker .radio');
+  allRadios.forEach(radioEl => {
+    radioEl.style.cursor = 'pointer';
+    radioEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      allRadios.forEach(r => r.classList.remove('checked'));
+      radioEl.classList.add('checked');
+      document.querySelectorAll('.option-item').forEach(i => {
+        i.classList.remove('selected');
+        const sb = i.querySelector('.send-btn');
+        if (sb) sb.remove();
+      });
+      const item = radioEl.closest('.option-item');
+      item.classList.add('selected');
+      const btn = document.createElement('button');
+      btn.className = 'send-btn';
+      btn.textContent = '发送语音';
+      item.appendChild(btn);
+    });
+  });
+
+  document.querySelectorAll('#panelSpeaker .option-item').forEach(item => {
+    item.style.cursor = 'pointer';
+    item.addEventListener('click', () => {
+      const r = item.querySelector('.radio');
+      if (r) r.click();
+    });
+  });
+
+  // ==== 分类筛选逻辑（互斥）====
+  const catBtns = document.querySelectorAll('#panelSpeaker .cat-btn');
+  catBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const isActive = btn.classList.contains('active');
+      // 清除所有分类选中
+      catBtns.forEach(b => b.classList.remove('active'));
+      // 若刚才未选中 → 选中；若刚才已选中 → 取消选中（回到全部分类）
+      let activeCat = null;
+      if (!isActive) {
+        btn.classList.add('active');
+        activeCat = btn.getAttribute('data-cat');
+      }
+      // 选分类后：搜索框清空
+      document.getElementById('searchInput').value = '';
+      applyFilter(activeCat, '');
+    });
+  });
+
+  // ==== 搜索输入：输入后取消分类选中，全局模糊搜索 ====
+  const searchInput = document.getElementById('searchInput');
+  searchInput.addEventListener('input', () => {
+    const kw = searchInput.value.trim();
+    // 有搜索词 → 清除分类选中
+    if (kw.length > 0) {
+      catBtns.forEach(b => b.classList.remove('active'));
+    }
+    applyFilter(null, kw);
+  });
+
+  /**
+   * 核心筛选：显示/隐藏分组和条目
+   * @param {string|null} activeCat 当前选中的分类名；null = 不按分类筛
+   * @param {string} keyword 搜索关键字；空 = 不按关键字筛
+   */
+  function applyFilter(activeCat, keyword) {
+    const groups = document.querySelectorAll('#scrollSection .group-wrap');
+    groups.forEach(group => {
+      const groupName = group.getAttribute('data-group');
+      // 分类筛选：如果activeCat有值，不匹配的分组整体隐藏
+      const groupMatchCat = activeCat ? (groupName === activeCat) : true;
+      if (!groupMatchCat) {
+        group.style.display = 'none';
+        return;
+      }
+      // 分类通过，再按搜索过滤item
+      const items = group.querySelectorAll('.option-item');
+      let visibleItemCount = 0;
+      items.forEach(item => {
+        const textEl = item.querySelector('.option-text');
+        // 匹配：无keyword || option-text的纯文字（去掉tag）包含keyword
+        let match = true;
+        if (keyword) {
+          const plainText = textEl ? textEl.innerText || textEl.textContent : '';
+          match = plainText.toLowerCase().indexOf(keyword.toLowerCase()) !== -1;
+        }
+        if (match) {
+          item.style.display = '';
+          visibleItemCount++;
+        } else {
+          item.style.display = 'none';
+        }
+      });
+      // 分组下一个item都没有匹配 → 整个分组（含标题）也隐藏
+      group.style.display = visibleItemCount > 0 ? '' : 'none';
+    });
+
+    // 筛选后：若当前选中的语音条目不可见 → 取消选中 + 移除发送语音按钮 + 去掉 .selected
+    const checkedRadio = document.querySelector('#panelSpeaker .radio.checked');
+    if (checkedRadio) {
+      const item = checkedRadio.closest('.option-item');
+      const wrap = checkedRadio.closest('.group-wrap');
+      const itemHidden = item && (item.style.display === 'none');
+      const wrapHidden = wrap && (wrap.style.display === 'none');
+      if (itemHidden || wrapHidden) {
+        checkedRadio.classList.remove('checked');
+        if (item) {
+          item.classList.remove('selected');
+          const sb = item.querySelector('.send-btn');
+          if (sb) sb.remove();
+        }
+      }
+    }
+  }
+
+  // ==== 语言开关 toggle ====
+  const langSwitch = document.getElementById('langSwitch');
+  langSwitch.addEventListener('click', () => {
+    langSwitch.classList.toggle('on');
+  });
+</script>
+</body>
+</html>
